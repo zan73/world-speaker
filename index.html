@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Phrase Pronunciation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .header {
+            padding: 32px;
+            text-align: center;
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .globe-icon {
+            width: 40px;
+            height: 40px;
+            color: white;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .section {
+            padding: 32px;
+            border-bottom: 1px solid #E5E7EB;
+        }
+
+        .section:last-child {
+            border-bottom: none;
+        }
+
+        .section.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .section-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: #4F46E5;
+            color: white;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 16px;
+            margin-right: 12px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            flex: 1;
+        }
+
+        .section-title h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1F2937;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .section-title p {
+            font-size: 14px;
+            color: #6B7280;
+            margin-top: 4px;
+            margin-left: 44px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            max-width: 600px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #4F46E5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        button {
+            padding: 12px 24px;
+            background: #4F46E5;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background: #4338CA;
+        }
+
+        button:disabled {
+            background: #D1D5DB;
+            cursor: not-allowed;
+        }
+
+        .button-link {
+            background: none;
+            color: #4F46E5;
+            padding: 0;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .button-link:hover {
+            color: #4338CA;
+        }
+
+        #map {
+            height: 500px;
+            border-radius: 12px;
+            border: 2px solid #E5E7EB;
+            margin-bottom: 12px;
+            background: #E8F4F8;
+        }
+
+        .leaflet-container {
+            background: #E8F4F8;
+        }
+
+        .map-instructions {
+            text-align: center;
+            font-size: 14px;
+            color: #6B7280;
+            margin-bottom: 16px;
+        }
+
+        .selected-country-bar {
+            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+            border: 2px solid #C7D2FE;
+            border-radius: 8px;
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+        }
+
+        .selected-country-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .selected-country-info svg {
+            width: 24px;
+            height: 24px;
+            color: #4F46E5;
+        }
+
+        .selected-country-text {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1F2937;
+        }
+
+        .confirm-button {
+            background: #10B981;
+            padding: 10px 20px;
+        }
+
+        .confirm-button:hover {
+            background: #059669;
+        }
+
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+        }
+
+        .language-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+            border: 2px solid #C7D2FE;
+            border-radius: 8px;
+            width: 100%;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .language-button:hover:not(:disabled) {
+            background: linear-gradient(135deg, #E0E7FF 0%, #C7D2FE 100%);
+            border-color: #A5B4FC;
+        }
+
+        .language-name {
+            font-size: 18px;
+            font-weight: 500;
+            color: #1F2937;
+        }
+
+        .volume-icon {
+            width: 24px;
+            height: 24px;
+            color: #4F46E5;
+        }
+
+        .language-button.unsupported {
+            cursor: default;
+            opacity: 0.8;
+            border-style: dashed;
+        }
+
+        .language-button.unsupported .volume-icon {
+            color: #9CA3AF;
+        }
+
+        .unsupported-tag {
+            font-size: 11px;
+            color: #6B7280;
+            background: #F3F4F6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+            font-weight: 600;
+        }
+
+        .translate-message {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .translate-message h3 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1F2937;
+            margin-bottom: 8px;
+        }
+
+        .translate-message p {
+            font-size: 16px;
+            color: #6B7280;
+            margin-bottom: 24px;
+        }
+
+
+        .leaflet-tooltip-top:before,
+        .leaflet-tooltip-bottom:before,
+        .leaflet-tooltip-left:before,
+        .leaflet-tooltip-right:before {
+            display: none;
+        }
+
+        .reopen-button {
+            background: #4F46E5;
+            padding: 12px 32px;
+            font-size: 16px;
+        }
+
+        .reopen-button:hover {
+            background: #4338CA;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            color: #6B7280;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .check-icon {
+            width: 20px;
+            height: 20px;
+            color: #10B981;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="header-content">
+                    <svg class="globe-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                        </path>
+                    </svg>
+                    <h1>Global Phrase Pronunciation</h1>
+                </div>
+            </div>
+
+            <div class="section" id="section-phrase">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>
+                            <span class="section-number">1</span>
+                            Enter Your Phrase
+                            <svg class="check-icon hidden" id="phrase-check" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                    d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </h2>
+                        <p>Type the phrase you want to hear in different languages</p>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="phrase-input" placeholder="e.g., Hello, how are you?" />
+                    <button id="next-button" disabled>Continue</button>
+                </div>
+            </div>
+
+            <div class="section disabled" id="section-map">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>
+                            <span class="section-number">2</span>
+                            Select Your Country
+                            <svg class="check-icon hidden" id="country-check" fill="none" stroke="currentColor"
+                                viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                                    d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </h2>
+                        <p>Click on any country to select it</p>
+                    </div>
+                </div>
+                <div id="map"></div>
+            </div>
+
+            <div class="section disabled" id="section-language">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>
+                            <span class="section-number">3</span>
+                            <span id="language-heading-text">Select Language</span>
+                        </h2>
+                        <p>Choose the language to hear your phrase: "<span id="phrase-display"></span>"</p>
+                    </div>
+                </div>
+                <div class="language-grid" id="language-grid"></div>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            <p>Country polygons from Natural Earth via World Atlas (110m) • Map by OpenStreetMap</p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+    <script src="languages.js"></script>
+    <script>
+        // Simple antimeridian cutting function for GeoJSON
+        function antimeridianCut(geojson) {
+            if (!geojson) return geojson;
+            if (geojson.type === 'FeatureCollection') {
+                return { ...geojson, features: geojson.features.map(antimeridianCut) };
+            }
+            if (geojson.type === 'Feature') {
+                return { ...geojson, geometry: antimeridianCut(geojson.geometry) };
+            }
+
+            function splitRing(ring) {
+                if (ring.length === 0) return ring;
+                let newRing = [];
+                let currentLon = ring[0][0];
+                newRing.push([currentLon, ring[0][1]]);
+                for (let i = 1; i < ring.length; i++) {
+                    let lon = ring[i][0];
+                    let lat = ring[i][1];
+                    let delta = lon - currentLon;
+                    if (delta > 180) lon -= 360;
+                    else if (delta < -180) lon += 360;
+                    currentLon = lon;
+                    newRing.push([lon, lat]);
+                }
+                return newRing;
+            }
+
+            if (geojson.type === 'Polygon') {
+                return { ...geojson, coordinates: geojson.coordinates.map(splitRing) };
+            }
+            if (geojson.type === 'MultiPolygon') {
+                return { ...geojson, coordinates: geojson.coordinates.map(rings => rings.map(splitRing)) };
+            }
+            return geojson;
+        }
+
+        var phrase = '';
+        var selectedCountry = '';
+        var selectedCountryLayers = null;
+        var currentTranslateUrl = '';
+        var map = null;
+        var geoJsonLayer = null;
+
+        var phraseInput = document.getElementById('phrase-input');
+        var nextButton = document.getElementById('next-button');
+        var selectedCountryNameEl = document.getElementById('selected-country-name');
+
+        phraseInput.addEventListener('input', function (e) {
+            nextButton.disabled = !e.target.value.trim();
+        });
+
+        phraseInput.addEventListener('focus', function (e) {
+            if (!phraseInput.value.trim()) {
+                phraseInput.value = 'Hello, how are you?';
+                phraseInput.select();
+                nextButton.disabled = false;
+            }
+        }, { once: true });
+
+        phraseInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && phraseInput.value.trim()) {
+                handlePhraseSubmit();
+            }
+        });
+
+        nextButton.addEventListener('click', handlePhraseSubmit);
+
+
+
+        function handlePhraseSubmit() {
+            phrase = phraseInput.value.trim();
+            if (!phrase) return;
+
+            document.getElementById('phrase-check').classList.remove('hidden');
+            document.getElementById('section-map').classList.remove('disabled');
+
+            if (!map) {
+                initMap();
+            }
+
+            document.getElementById('section-map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function initMap() {
+            map = L.map('map', {
+                minZoom: 2,
+                maxZoom: 6,
+                worldCopyJump: true
+            }).setView([30, 0], 2);
+
+            // Add professional base layer (OpenStreetMap)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-10m.json').then(function (world) {
+                var countries = antimeridianCut(topojson.feature(world, world.objects.countries));
+
+                var countryLayers = {};
+
+                for (var offset of [-360, 0, 360]) {
+                    L.geoJSON(countries, {
+                        coordsToLatLng: function (coords) {
+                            return L.latLng(coords[1], coords[0] + offset, true);
+                        },
+                        style: function (feature) {
+                            return {
+                                fillColor: '#93C5FD',
+                                fillOpacity: 0.02,
+                                color: '#2563EB',
+                                weight: 0.5
+                            };
+                        },
+                        onEachFeature: function (feature, layer) {
+                            var countryName = feature.properties.name;
+
+                            if (!countryLayers[countryName]) {
+                                countryLayers[countryName] = [];
+                            }
+                            countryLayers[countryName].push(layer);
+
+                            layer.on('click', function () {
+                                selectCountry(countryName, countryLayers[countryName]);
+                            });
+
+                            layer.on('mouseover', function () {
+                                if (selectedCountry !== countryName) {
+                                    countryLayers[countryName].forEach(function (l) {
+                                        l.setStyle({
+                                            fillOpacity: 0.2,
+                                            weight: 1
+                                        });
+                                    });
+                                }
+                            });
+
+                            layer.on('mouseout', function () {
+                                if (selectedCountry !== countryName) {
+                                    countryLayers[countryName].forEach(function (l) {
+                                        l.setStyle({
+                                            fillOpacity: 0.02,
+                                            weight: 0.5
+                                        });
+                                    });
+                                }
+                            });
+                        }
+                    }).addTo(map);
+                }
+            });
+        }
+
+        function selectCountry(country, layers) {
+            if (selectedCountryLayers) {
+                selectedCountryLayers.forEach(function (l) {
+                    l.setStyle({
+                        fillColor: '#93C5FD',
+                        fillOpacity: 0.4,
+                        weight: 1.5
+                    });
+                });
+            }
+
+            selectedCountry = country;
+            selectedCountryLayers = layers;
+
+            layers.forEach(function (layer) {
+                layer.setStyle({
+                    fillColor: '#10B981',
+                    fillOpacity: 0.2,
+                    weight: 1.5
+                });
+            });
+
+            if (selectedCountryNameEl) selectedCountryNameEl.textContent = country;
+            showLanguages();
+        }
+
+        function showLanguages() {
+            var languages = COUNTRY_LANGUAGES[selectedCountry];
+
+            if (!languages) {
+                alert('No language data available for ' + selectedCountry);
+                return;
+            }
+
+            document.getElementById('country-check').classList.remove('hidden');
+            document.getElementById('section-language').classList.remove('disabled');
+            document.getElementById('phrase-display').textContent = phrase;
+            document.getElementById('language-heading-text').textContent = 'Select Language for ' + selectedCountry;
+
+            var languageGrid = document.getElementById('language-grid');
+            languageGrid.innerHTML = '';
+
+            for (var i = 0; i < languages.length; i++) {
+                var langCode = languages[i];
+                var isUnsupported = UNSUPPORTED_LANGUAGES.includes(langCode);
+
+                var button = document.createElement('button');
+                button.className = 'language-button' + (isUnsupported ? ' unsupported' : '');
+                button.setAttribute('data-lang', langCode);
+
+                if (isUnsupported) {
+                    button.onclick = function () {
+                        alert('Translation for this language is not supported by Google Translate at this time.');
+                    };
+                } else {
+                    button.onclick = function () {
+                        var lang = this.getAttribute('data-lang');
+                        openGoogleTranslate(lang);
+                    };
+                }
+
+                var content = '<span class="language-name">' + LANGUAGE_NAMES[langCode] + '</span>';
+                if (isUnsupported) {
+                    content += '<span class="unsupported-tag">Not Supported</span>';
+                }
+                content += '<svg class="volume-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>' +
+                    '</svg>';
+
+                button.innerHTML = content;
+
+                languageGrid.appendChild(button);
+            }
+
+            document.getElementById('section-language').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openGoogleTranslate(targetLang) {
+            var encodedPhrase = encodeURIComponent(phrase);
+            var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+            var url;
+            if (isMobile) {
+                // Mobile-friendly URL that is more reliably intercepted by the Translate app
+                url = 'https://translate.google.com/m?sl=auto&tl=' + targetLang + '&q=' + encodedPhrase;
+            } else {
+                // Standard desktop URL with the best layout and features
+                url = 'https://translate.google.com/?sl=auto&tl=' + targetLang + '&text=' + encodedPhrase + '&op=translate';
+            }
+
+            currentTranslateUrl = url;
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+
+</html>
